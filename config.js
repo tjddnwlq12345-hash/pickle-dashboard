@@ -8,6 +8,6 @@
  *   (릴레이 서버에도 GOOGLE_CLIENT_ID, RELAY_ALLOWED_EMAILS 를 같은 값으로 설정)
  */
 window.PICKLE_CONFIG = {
-  relayUrl: '',
+  relayUrl: 'https://pickle-relay.onrender.com',
   googleClientId: ''
 };
