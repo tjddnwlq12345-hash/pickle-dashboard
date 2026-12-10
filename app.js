@@ -464,6 +464,18 @@
   /* ------------------------------------------------------------------ */
   /* 로그인 · 설정                                                       */
   /* ------------------------------------------------------------------ */
+  function startPolling() {
+    if (state.feedTimer) clearInterval(state.feedTimer);
+    if (state.replyTimer) clearInterval(state.replyTimer);
+    state.feedTimer = setInterval(function () {
+      if (!document.hidden) refreshFeed(true);
+    }, FEED_INTERVAL);
+    state.replyTimer = setInterval(function () {
+      if (!document.hidden) pollReplies();
+    }, REPLY_INTERVAL);
+    pollReplies();
+  }
+
   function setStatus(el, message, kind) {
     el.textContent = message;
     el.className = 'status-line' + (kind ? ' ' + kind : '');
@@ -490,6 +502,7 @@
       renderSessionInfo();
       state.dashLoaded = false;
       refreshFeed(true);
+      startPolling();
     }).catch(function (err) {
       setStatus($('loginStatus'), '로그인 실패: ' + (err.message || '알 수 없는 오류'), 'err');
     });
@@ -563,6 +576,7 @@
               setConn('릴레이 연결됨', true);
               state.dashLoaded = false;
               refreshFeed(true);
+              startPolling();
             })
             .catch(function (err) { setStatus($('googleStatus'), 'Google 로그인 실패: ' + err.message, 'err'); });
         }
@@ -670,13 +684,7 @@
 
     if (isLoggedIn()) {
       refreshFeed(true);
-      state.feedTimer = setInterval(function () {
-        if (!document.hidden) refreshFeed(true);
-      }, FEED_INTERVAL);
-      state.replyTimer = setInterval(function () {
-        if (!document.hidden) pollReplies();
-      }, REPLY_INTERVAL);
-      pollReplies();
+      startPolling();
     }
   }
 
