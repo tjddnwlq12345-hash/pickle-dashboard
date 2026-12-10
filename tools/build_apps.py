@@ -253,7 +253,15 @@ def build_insurance():
         text,
         "const DEFAULT_ITEMS = [",
         "function loadItems()",
-        "let DEFAULT_ITEMS = [];\n\n    ",
+        """let DEFAULT_ITEMS = [];
+
+    // 데이터는 인증 API에서 받아옵니다 (dash-boot.js)
+    function fmtWon(n) { return Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원"; }
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    """,
         "insurance/defaults",
     )
     text = replace_once(
