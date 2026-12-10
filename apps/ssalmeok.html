@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<script>window.__DASH_ID__='ssalmeok';</script>
+<script src="dash-boot.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>쌀먹 통합 대시보드</title>
+<style>
+  :root {
+    --bg: #f8f5ec;
+    --paper-line: rgba(130, 120, 95, 0.08);
+    --surface: #fffdf8;
+    --surface-2: #f1ede1;
+    --ink: #1e241e;
+    --muted: #6e7369;
+    --line: rgba(30, 36, 30, 0.11);
+    --accent: #0f8a4b;
+    --accent-soft: rgba(15, 138, 75, 0.11);
+    --orange: #e05a1b;
+    --orange-soft: rgba(224, 90, 27, 0.12);
+    --gold: #b87a14;
+    --gold-soft: rgba(184, 122, 20, 0.13);
+    --warn: #b8442a;
+    --warn-soft: rgba(184, 68, 42, 0.12);
+    --shadow: 0 3px 14px rgba(34, 30, 20, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121512;
+      --paper-line: rgba(255, 255, 255, 0.035);
+      --surface: #1a1f1a;
+      --surface-2: #242b24;
+      --ink: #eef2ec;
+      --muted: #98a296;
+      --line: rgba(238, 242, 236, 0.11);
+      --accent: #39be79;
+      --accent-soft: rgba(57, 190, 121, 0.15);
+      --orange: #f07438;
+      --orange-soft: rgba(240, 116, 56, 0.16);
+      --gold: #efb238;
+      --gold-soft: rgba(239, 178, 56, 0.15);
+      --warn: #ee7455;
+      --warn-soft: rgba(238, 116, 85, 0.15);
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; color: var(--ink); font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+  body {
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, var(--paper-line) 28px);
+    padding: 16px 15px calc(90px + env(safe-area-inset-bottom));
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+  .header h1 { margin: 2px 0 2px; font-size: 23px; font-weight: 800; letter-spacing: -0.03em; }
+  .header p { margin: 0; font-size: 11px; color: var(--muted); }
+  .pill-live { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+
+  .summary-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  @media (min-width: 680px) { .summary-4 { grid-template-columns: repeat(4, 1fr); } }
+  .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 13px; box-shadow: var(--shadow); cursor: pointer; }
+  .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 800; margin-top: 4px; letter-spacing: -0.03em; }
+  .stat-val.green { color: var(--accent); }
+  .stat-val.orange { color: var(--orange); }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 12px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .chart-head h2 { margin: 0; font-size: 13px; font-weight: 700; }
+  .chart-head span { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--accent); }
+  .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 96px; padding-top: 14px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar-val { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+  .bar-fill { width: 100%; max-width: 28px; min-height: 6px; border-radius: 7px 7px 3px 3px; background: var(--gold); }
+  .bar-fill.today { background: var(--accent); }
+  .bar-fill.zero { background: var(--surface-2); }
+  .bar-day { font-size: 11px; color: var(--muted); }
+
+  .tabs-wrap { min-width: 0; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 700; padding: 8px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tab-btn.hot.active { background: var(--orange); border-color: var(--orange); }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+  .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .ledger-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .ledger-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: var(--ink); }
+  .ledger-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .ledger-row:first-of-type { border-top: none; padding-top: 2px; }
+  .ledger-row:last-of-type { padding-bottom: 2px; }
+  .row-name { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .row-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .row-right { text-align: right; flex-shrink: 0; }
+  .row-amt { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 800; color: var(--accent); }
+  .row-amt.muted { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .badge.wait { background: var(--surface-2); color: var(--muted); }
+  .badge.ok { background: var(--accent-soft); color: var(--accent); }
+  .badge.ready { background: var(--gold-soft); color: var(--gold); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.hot { background: var(--orange-soft); color: var(--orange); }
+
+  .prog-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 6px; width: 140px; }
+  .prog-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+  .ev-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; box-shadow: var(--shadow); margin-bottom: 10px; }
+  .ev-head { display: flex; gap: 10px; align-items: flex-start; }
+  .chk { width: 20px; height: 20px; accent-color: var(--orange); margin-top: 2px; cursor: pointer; flex-shrink: 0; }
+  .ev-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-open, .btn-apply { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; padding: 8px; border-radius: 10px; text-decoration: none; }
+  .btn-open { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  .btn-apply { background: var(--orange); color: #fff; }
+
+  .form-box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
+  .form-row { display: grid; grid-template-columns: 1fr 100px auto; gap: 6px; margin-top: 8px; }
+  input, textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 13px; font-family: inherit; }
+  .btn-sm { border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; padding: 8px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .empty { text-align: center; padding: 20px 10px; color: var(--muted); font-size: 13px; }
+
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(248, 245, 236, 0.94); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 10px 15px calc(10px + env(safe-area-inset-bottom)); z-index: 20; }
+  @media (prefers-color-scheme: dark) { .bottom-bar { background: rgba(18, 21, 18, 0.94); } }
+  .bottom-inner { max-width: 960px; margin: 0 auto; display: flex; gap: 6px; align-items: center; }
+  .btn-bar { display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; padding: 11px 10px; font-size: 13px; font-weight: 800; text-decoration: none; border: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
+  .btn-refresh { background: var(--surface); color: var(--ink); }
+  .btn-run { flex: 1; background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-batch { flex: 1; background: var(--orange); color: #fff; border-color: var(--orange); }
+  .btn-batch.disabled { opacity: 0.45; pointer-events: none; }
+</style>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <div class="eyebrow">ALL-IN-ONE SSALMEOK & CONTEST LEDGER</div>
+      <h1>쌀먹 통합 대시보드</h1>
+      <p>설문 9곳 · 경품 추천 · 당첨 대기 · 자동 루틴 · 할 일</p>
+    </div>
+    <span class="pill-live">실시간 통합</span>
+  </header>
+
+  <section class="summary-4">
+    <div class="stat-card" onclick="goTab('daily')">
+      <div class="stat-label">💰 총 벌어들인 돈</div>
+      <div class="stat-val green" id="totalConfirmed">₩0</div>
+      <div class="stat-sub" id="joinedSub">패널 가입 확인 중</div>
+    </div>
+    <div class="stat-card" onclick="goTab('daily')">
+      <div class="stat-label">🌱 오늘 번 돈</div>
+      <div class="stat-val" id="todayEarned">₩0</div>
+      <div class="stat-sub" id="expectedSub">확정 기준</div>
+    </div>
+    <div class="stat-card" onclick="goTab('rec')">
+      <div class="stat-label">🔥 신청 추천 / 응모</div>
+      <div class="stat-val orange" id="recAndEntries">0 / 0</div>
+      <div class="stat-sub" id="pendingSub">발표 대기 0건</div>
+    </div>
+    <div class="stat-card" onclick="goTab('routines')">
+      <div class="stat-label">⏰ 가동 중인 루틴</div>
+      <div class="stat-val" id="routineCount">5개</div>
+      <div class="stat-sub">매일 자동 실행</div>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-head">
+      <h2>최근 7일 적립 추이</h2>
+      <span id="weeklySum">주간 ₩0</span>
+    </div>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <div class="tabs-wrap">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="panels" id="tabBtnPanels">📊 설문 패널</button>
+      <button class="tab-btn hot" data-tab="rec" id="tabBtnRec">🔥 신청 추천</button>
+      <button class="tab-btn" data-tab="entries" id="tabBtnEntries">🎉 응모·발표</button>
+      <button class="tab-btn" data-tab="daily">💰 일별 수익</button>
+      <button class="tab-btn" data-tab="routines">⏰ 자동 루틴</button>
+      <button class="tab-btn" data-tab="todos">📝 할 일·메모</button>
+    </div>
+  </div>
+
+  <section id="tab-panels" class="tab-pane active">
+    <div class="ledger-card" id="panelsList"></div>
+  </section>
+
+  <section id="tab-rec" class="tab-pane">
+    <div class="chips" id="recChips">
+      <button class="chip active" data-filter="all">전체</button>
+      <button class="chip" data-filter="contest">공모전·해커톤</button>
+      <button class="chip" data-filter="event">설문·퀴즈·이벤트</button>
+      <button class="chip" data-filter="noauth">무인증만</button>
+    </div>
+    <div id="recList"></div>
+  </section>
+
+  <section id="tab-entries" class="tab-pane">
+    <div class="ledger-card" id="entriesList"></div>
+  </section>
+
+  <section id="tab-daily" class="tab-pane">
+    <div class="form-box">
+      <div style="font-size:12px;font-weight:700;">수동 적립 기록 추가</div>
+      <div class="form-row">
+        <input id="dailySource" placeholder="출처 (예: 티패널 설문)">
+        <input id="dailyAmount" type="number" placeholder="금액(원)">
+        <button class="btn-sm" onclick="addDaily()">추가</button>
+      </div>
+    </div>
+    <div class="ledger-card" id="dailyList"></div>
+  </section>
+
+  <section id="tab-routines" class="tab-pane">
+    <div class="ledger-card" id="routinesList"></div>
+  </section>
+
+  <section id="tab-todos" class="tab-pane">
+    <div class="form-box">
+      <div style="font-size:12px;font-weight:700;">할 일 추가 (누르면 완료 취소선)</div>
+      <div class="form-row">
+        <input id="todoText" placeholder="예: 티패널 로그인 후 프로필 조사 2,000원">
+        <input id="todoTag" placeholder="패널명">
+        <button class="btn-sm" onclick="addTodo()">추가</button>
+      </div>
+    </div>
+    <div class="ledger-card" id="todosList"></div>
+    <div class="form-box" style="margin-top:10px;">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;">자유 메모장 (자동 저장)</div>
+      <textarea id="freeMemo" rows="3" placeholder="계좌 출금일, 추천코드 메모 등" oninput="saveMemo()"></textarea>
+    </div>
+  </section>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button class="btn-bar btn-refresh" onclick="refreshFromApi()">🔄</button>
+      <a class="btn-bar btn-run" href="prompt:쌀먹 대시보드 현황 보고 오늘 가능한 설문·경품 바로 실행해 줘">⚡ 오늘 쌀먹 실행</a>
+      <a class="btn-bar btn-batch disabled" id="batchBtn" href="prompt:선택한 공모전·이벤트 일괄 신청 진행해 줘">🔥 선택 0건 신청</a>
+    </div>
+  </div>
+
+<script>
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+let serverData = { today: '', summary: {}, entries: [], targets: [] };
+let recFilter = 'all';
+
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function writeJSON(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+function fmtWon(n) {
+  return '₩' + Number(n || 0).toLocaleString();
+}
+function todayStr(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function isSel(id) {
+  return localStorage.getItem('rec_sel_' + id) === '1';
+}
+function toggleSel(id) {
+  if (isSel(id)) localStorage.removeItem('rec_sel_' + id);
+  else localStorage.setItem('rec_sel_' + id, '1');
+  updateBatchBtn();
+}
+function updateBatchBtn() {
+  const targets = serverData.targets || [];
+  const chosen = targets.filter(t => isSel(t.id));
+  const btn = document.getElementById('batchBtn');
+  btn.textContent = `🔥 선택 ${chosen.length}건 신청`;
+  if (chosen.length === 0) btn.classList.add('disabled');
+  else {
+    btn.classList.remove('disabled');
+    const names = chosen.map(c => c.title).slice(0, 5).join(', ');
+    btn.href = 'prompt:' + encodeURIComponent(`쌀먹 통합 대시보드에서 선택한 ${chosen.length}건(${names}) 일괄 신청 진행해 줘`);
+  }
+}
+
+function render() {
+  const summary = serverData.summary || {};
+  const serverDaily = Array.isArray(summary.daily) ? summary.daily : [];
+  const localDaily = readJSON('ssalmeok_daily_manual', []);
+  const daily = [...serverDaily, ...localDaily];
+  const panels = Array.isArray(summary.panels) ? summary.panels : [];
+  const routines = Array.isArray(summary.routines) ? summary.routines : [];
+  const entries = Array.isArray(serverData.entries) ? serverData.entries : [];
+  const targets = Array.isArray(serverData.targets) ? serverData.targets : [];
+
+  const today = serverData.today || todayStr(0);
+  const totalConfirmed = daily.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+  const todaySum = daily.filter(x => x.date === today).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+  const joinedCount = panels.filter(p => p.status === '가입 완료').length;
+  const pendingCount = entries.filter(e => (e.status || '발표 대기') !== '종료').length;
+
+  document.getElementById('totalConfirmed').textContent = fmtWon(totalConfirmed);
+  document.getElementById('joinedSub').textContent = `패널 ${joinedCount}/${panels.length || 9} 가입`;
+  document.getElementById('todayEarned').textContent = fmtWon(todaySum);
+  document.getElementById('recAndEntries').textContent = `${targets.length} / ${entries.length}`;
+  document.getElementById('pendingSub').textContent = `발표 대기 ${pendingCount}건`;
+  document.getElementById('routineCount').textContent = `${routines.length}개`;
+
+  document.getElementById('tabBtnPanels').textContent = `📊 패널 (${panels.length})`;
+  document.getElementById('tabBtnRec').textContent = `🔥 추천 (${targets.length})`;
+  document.getElementById('tabBtnEntries').textContent = `🎉 응모 (${entries.length})`;
+
+  const days = [];
+  let weeklyTotal = 0;
+  for (let i = -6; i <= 0; i++) {
+    const d = new Date(Date.now() + i * 86400000);
+    const ds = todayStr(i);
+    const sum = daily.filter(x => x.date === ds).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    weeklyTotal += sum;
+    days.push({ label: WEEKDAYS[d.getDay()], sum, isToday: i === 0 });
+  }
+  document.getElementById('weeklySum').textContent = `주간 ${fmtWon(weeklyTotal)}`;
+  const max = Math.max(1000, ...days.map(d => d.sum));
+  document.getElementById('bars').innerHTML = days.map(d => {
+    const h = d.sum > 0 ? Math.max(12, Math.round((d.sum / max) * 58)) : 6;
+    const lbl = d.sum >= 1000 ? (d.sum / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : (d.sum > 0 ? d.sum : '-');
+    return `<div class="bar-col"><div class="bar-val">${lbl}</div><div class="bar-fill ${d.sum === 0 ? 'zero' : (d.isToday ? 'today' : '')}" style="height:${h}px"></div><div class="bar-day">${d.label}</div></div>`;
+  }).join('');
+
+  const panelUrls = { tpanel: 'https://www.tpanel.kr', heypoll: 'https://www.heypoll.co.kr', kiwisurvey: 'https://kiwisurvey.kr', embrain: 'https://www.panel.co.kr', smartpanel: 'https://new.smartpanel.kr', panelnow: 'https://www.panelnow.co.kr', surveylink: 'https://www.surveylink.co.kr', gallup: 'https://panel.gallup.co.kr', rakuten: 'https://member.insight.rakuten.kr' };
+  document.getElementById('panelsList').innerHTML = `<div class="ledger-title">설문 패널 현황 (${panels.length}곳)</div>` + panels.map(p => {
+    const pct = Math.min(100, Math.round(((Number(p.points) || 0) / (Number(p.minWithdraw) || 5000)) * 100));
+    const badgeCls = pct >= 100 ? 'ready' : (p.status === '가입 완료' ? 'ok' : (String(p.status).includes('제한') ? 'warn' : 'wait'));
+    const aiBadge = p.aiAllowed === false ? '<span class="badge warn">직접참여</span>' : '';
+    const myRef = localStorage.getItem('my_ref_' + p.id) || '';
+    const goUrl = p.url || panelUrls[p.id] || '#';
+    return `<div class="ledger-row">
+      <div style="flex:1;min-width:0;">
+        <div class="row-name">${p.name} <span class="badge ${badgeCls}">${pct >= 100 ? '출금 가능!' : p.status}</span> ${aiBadge}</div>
+        <div class="row-sub">${p.note || ''}</div>
+        <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <div style="display:flex;gap:6px;margin-top:6px;align-items:center;">
+          <input style="padding:4px 8px;font-size:11px;max-width:135px;" placeholder="내 추천코드 메모" value="${myRef.replace(/"/g, '&quot;')}" oninput="localStorage.setItem('my_ref_${p.id}', this.value)">
+          <a href="${goUrl}" style="font-size:11px;font-weight:700;color:var(--accent);text-decoration:none;white-space:nowrap;">바로가기 ↗</a>
+        </div>
+      </div>
+      <div class="row-right">
+        <div class="row-amt ${Number(p.points) === 0 ? 'muted' : ''}">${fmtWon(p.points || 0)}</div>
+        <div class="row-sub">출금 ${Number(p.minWithdraw || 5000).toLocaleString()}P</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const recItems = targets.filter(t => {
+    if (recFilter === 'contest') return t.cat === 'contest';
+    if (recFilter === 'event') return t.cat === 'event';
+    if (recFilter === 'noauth') return String(t.auth_type || '').includes('무인증');
+    return true;
+  });
+  document.getElementById('recList').innerHTML = recItems.length
+    ? recItems.map(t => `
+      <div class="ev-card">
+        <div class="ev-head">
+          <input class="chk" type="checkbox" ${isSel(t.id) ? 'checked' : ''} onchange="toggleSel('${t.id}')">
+          <div style="min-width:0;flex:1;">
+            <div class="row-name">${t.title}</div>
+            <div class="row-sub">${t.host || ''} · <span class="badge hot">${t.d_day === 0 ? 'D-Day' : 'D-' + t.d_day}</span> <span class="badge ok">기댓값 ${t.ev_score}</span></div>
+            <div style="font-size:12px;font-weight:700;margin-top:5px;">🎁 ${t.prize || '-'}</div>
+            ${t.note ? `<div class="row-sub">${t.note}</div>` : ''}
+          </div>
+        </div>
+        <div class="ev-actions">
+          <a class="btn-open" href="${t.url || '#'}">페이지 열기 ↗</a>
+          <a class="btn-apply" href="prompt:${encodeURIComponent('[' + t.title + '] 바로 응모해 줘')}">신청 요청</a>
+        </div>
+      </div>`).join('')
+    : `<div class="empty">아직 남은 추천 후보가 없어요. 매일 11시·14시에 새 후보가 채워집니다.</div>`;
+
+  document.getElementById('entriesList').innerHTML = entries.length
+    ? `<div class="ledger-title">응모·발표 현황 (${entries.length}건, 누르면 상세 펼침)</div>` + entries.map(e => `
+      <div class="ledger-row" style="cursor:pointer;display:block;" onclick="this.querySelector('.acc').style.display=this.querySelector('.acc').style.display==='none'?'block':'none'">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div class="row-name">${e.title || e.제목}</div>
+            <div class="row-sub">${e.host || e.주최 || ''} · 발표 ${e.announce || e.발표일 || '-'}</div>
+          </div>
+          <span class="badge ready">${e.status || '발표 대기'}</span>
+        </div>
+        <div class="acc" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);">
+          <div>경품: ${e.prize || '-'} · 응모일: ${e.submitted_at || '-'}</div>
+          ${e.proof ? `<div style="color:var(--accent);font-weight:700;margin-top:2px;">✓ 제출 완료 화면 캡처 저장됨</div>` : ''}
+        </div>
+      </div>`).join('')
+    : `<div class="empty">아직 제출 완료된 응모 내역이 없어요.</div>`;
+
+  document.getElementById('dailyList').innerHTML = daily.length
+    ? `<div class="ledger-title">일별 수익 상세</div>` + [...daily].reverse().map(x => `
+      <div class="ledger-row">
+        <div><div class="row-name">${x.source || '적립'}</div><div class="row-sub">${x.date || ''} · ${x.cat || '확정'}</div></div>
+        <div class="row-right"><div class="row-amt">+${fmtWon(x.amount)}</div></div>
+      </div>`).join('')
+    : `<div class="empty">아직 확정된 적립 내역이 없어요.</div>`;
+
+  document.getElementById('routinesList').innerHTML = `<div class="ledger-title">가동 중인 자동 루틴 (${routines.length}개)</div>` + routines.map(r => `
+    <div class="ledger-row">
+      <div><div class="row-name">${r.name}</div><div class="row-sub">⏰ ${r.time} · ${r.desc}</div></div>
+      <div class="row-right"><span class="badge ok">${r.state}</span></div>
+    </div>`).join('');
+
+  const defaultTodos = [
+    { id: 't1', text: '티패널 로그인(로봇체크) 후 프로필 조사 2,000원 받기', tag: '티패널', done: false },
+    { id: 't2', text: '키위서베이 프로필 조사 500P 완료하기', tag: '키위서베이', done: false }
+  ];
+  const todos = readJSON('ssalmeok_todos', defaultTodos);
+  document.getElementById('todosList').innerHTML = `<div class="ledger-title">할 일 체크리스트</div>` + todos.map((t, i) => `
+    <div class="ledger-row" style="cursor:pointer;" onclick="toggleTodo(${i})">
+      <div style="text-decoration:${t.done ? 'line-through' : 'none'};opacity:${t.done ? '0.5' : '1'};">
+        <div class="row-name">${t.done ? '✅' : '⬜'} ${t.text}</div>
+        <div class="row-sub">${t.tag || ''}</div>
+      </div>
+    </div>`).join('');
+  const memoEl = document.getElementById('freeMemo');
+  if (memoEl && document.activeElement !== memoEl) memoEl.value = localStorage.getItem('ssalmeok_free_memo') || '';
+
+  updateBatchBtn();
+}
+
+function goTab(name) {
+  document.querySelector(`.tab-btn[data-tab="${name}"]`)?.click();
+}
+function addDaily() {
+  const src = document.getElementById('dailySource').value.trim();
+  const amt = Number(document.getElementById('dailyAmount').value);
+  if (!src || !amt) return;
+  const list = readJSON('ssalmeok_daily_manual', []);
+  list.push({ date: todayStr(0), source: src, amount: amt, cat: '직접입력' });
+  writeJSON('ssalmeok_daily_manual', list);
+  document.getElementById('dailySource').value = '';
+  document.getElementById('dailyAmount').value = '';
+  render();
+}
+function toggleTodo(idx) {
+  const todos = readJSON('ssalmeok_todos', [
+    { id: 't1', text: '티패널 로그인(로봇체크) 후 프로필 조사 2,000원 받기', tag: '티패널', done: false },
+    { id: 't2', text: '키위서베이 프로필 조사 500P 완료하기', tag: '키위서베이', done: false }
+  ]);
+  if (todos[idx]) todos[idx].done = !todos[idx].done;
+  writeJSON('ssalmeok_todos', todos);
+  render();
+}
+function addTodo() {
+  const text = document.getElementById('todoText').value.trim();
+  const tag = document.getElementById('todoTag').value.trim();
+  if (!text) return;
+  const todos = readJSON('ssalmeok_todos', []);
+  todos.push({ id: 'u_' + Date.now(), text, tag, done: false });
+  writeJSON('ssalmeok_todos', todos);
+  document.getElementById('todoText').value = '';
+  document.getElementById('todoTag').value = '';
+  render();
+}
+function saveMemo() {
+  localStorage.setItem('ssalmeok_free_memo', document.getElementById('freeMemo').value);
+}
+async function refreshFromApi() {
+  try {
+    serverData = await window.__dashFetch();
+    render();
+  } catch (err) { /* 잠금 안내는 dash-boot.js 가 표시합니다 */ }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshFromApi();
+});
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.chip').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    ch.classList.add('active');
+    recFilter = ch.dataset.filter;
+    render();
+  });
+});
+
+render();
+    window.__dashReady.then(function (payload) {
+      window.__DASH__ = payload || {};
+      serverData = payload || serverData;
+      render();
+    }).catch(function () {});
+</script>
+</body>
+</html>

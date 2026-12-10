@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<script>window.__DASH_ID__='contest-strategy';</script>
+<script src="dash-boot.js"></script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>합격 공략 현황판</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --surface-2: #f0ece3;
+    --ink: #1c1b18;
+    --muted: #6d685f;
+    --line: #e4ded2;
+    --accent: #b84a27;
+    --accent-soft: #fae9e2;
+    --ok: #216e4e;
+    --ok-soft: #e2f3ea;
+    --warn: #a05b00;
+    --warn-soft: #fdf0d5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141311;
+      --surface: #1e1c19;
+      --surface-2: #282521;
+      --ink: #f2eee6;
+      --muted: #a69f93;
+      --line: #312d27;
+      --accent: #e87a56;
+      --accent-soft: #3a2118;
+      --ok: #5cd09d;
+      --ok-soft: #173326;
+      --warn: #f0b357;
+      --warn-soft: #362912;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 24px;
+    font-weight: 400;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  .sub { font-size: 12px; color: var(--muted); }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 520px) {
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .stat .lbl { font-size: 11px; color: var(--muted); }
+  .stat .val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .stat.hot .val { color: var(--accent); }
+
+  .toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    min-width: 0;
+  }
+  .chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip.active {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+    font-weight: 600;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .card-head {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 0;
+    padding: 14px;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .badge.dday { background: var(--accent-soft); color: var(--accent); font-family: "JetBrains Mono", monospace; }
+  .badge.done { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .card-title { font-size: 16px; font-weight: 700; line-height: 1.35; }
+  .card-meta { font-size: 12px; color: var(--muted); }
+  .hook-line {
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--surface-2);
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+
+  .card-body {
+    display: none;
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--line);
+  }
+  .card.open .card-body { display: block; }
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 12px 0 4px;
+    text-transform: uppercase;
+  }
+  ul.rubric { margin: 0; padding-left: 18px; font-size: 13px; }
+  .feedback { font-size: 13px; margin: 0; }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 10px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .ext-link {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .profile-box {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .profile-box strong { color: var(--ink); }
+  .empty {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--muted);
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🎯 합격 공략 현황판</h1>
+      <div class="sub" id="updatedAt">기준 로딩 중...</div>
+    </div>
+    <a class="btn" href="prompt:합격 공략 현황판 기준으로 지금 새 공모전 공고 탐색해 줘.">지금 새 공고 탐색</a>
+  </header>
+
+  <section class="summary-grid" id="summaryGrid"></section>
+
+  <section class="toolbar">
+    <div class="chips" id="trackChips"></div>
+    <div class="chips" id="statusChips"></div>
+  </section>
+
+  <main id="list"></main>
+
+  <section class="profile-box" id="profileBox"></section>
+</div>
+
+<script>
+const TRACKS = ["전체", "아이디어·정책·슬로건", "대외활동·자문단", "해커톤"];
+const STATUSES = ["전체", "탐색", "초안", "모의심사", "제출", "1차 합격", "본선/최종"];
+
+let state = { track: "전체", status: "전체", openId: null };
+let data = { summary: {}, items: [], profile: {} };
+
+function ddayLabel(dday) {
+  if (dday === null || dday === undefined) return "마감 미기재";
+  if (dday === 0) return "D-DAY";
+  if (dday > 0) return "D-" + dday;
+  return "마감됨";
+}
+
+function render() {
+  document.getElementById("updatedAt").textContent =
+    (data.updated_at ? data.updated_at + " 기준 · " : "") + "채점표 역산 & 모의심사 트래커";
+
+  const s = data.summary || {};
+  document.getElementById("summaryGrid").innerHTML = [
+    ["탐색됨", s.explored || 0, ""],
+    ["서류 합격", s.first_pass || 0, ""],
+    ["제출·본선 대기", s.final_wait || 0, ""],
+    ["D-7 마감", s.d7_due || 0, "hot"]
+  ].map(([l, v, c]) => `<div class="stat ${c}"><div class="lbl">${l}</div><div class="val">${v}</div></div>`).join("");
+
+  document.getElementById("trackChips").innerHTML = TRACKS.map(t =>
+    `<button class="chip ${state.track === t ? "active" : ""}" onclick="setTrack('${t}')">${t}</button>`
+  ).join("");
+
+  document.getElementById("statusChips").innerHTML = STATUSES.map(st =>
+    `<button class="chip ${state.status === st ? "active" : ""}" onclick="setStatus('${st}')">${st}</button>`
+  ).join("");
+
+  const filtered = (data.items || []).filter(it => {
+    if (state.track !== "전체" && it.track !== state.track) return false;
+    if (state.status !== "전체" && it.status !== state.status) return false;
+    return true;
+  });
+
+  const listEl = document.getElementById("list");
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty">해당 조건의 공모전이 없어. 상단 '지금 새 공고 탐색'을 눌러 봐!</div>`;
+  } else {
+    listEl.innerHTML = filtered.map(it => {
+      const isOpen = state.openId === it.id;
+      const statusCls = it.status === "제출" || it.status === "1차 합격" ? "done" : (it.status === "탐색" ? "warn" : "");
+      const rubricHtml = (it.rubric || []).map(r => `<li>${r}</li>`).join("");
+      const encTitle = encodeURIComponent(it.title);
+      return `
+      <article class="card ${isOpen ? "open" : ""}">
+        <button class="card-head" onclick="toggle('${it.id}')">
+          <div class="badges">
+            <span class="badge dday">${ddayLabel(it.dday)}</span>
+            <span class="badge ${statusCls}">${it.status}</span>
+            <span class="badge">${it.track}</span>
+          </div>
+          <div class="card-title">${it.title}</div>
+          <div class="card-meta">${it.host} · ${it.prize} · 마감 ${it.deadline}</div>
+          <div class="hook-line">💡 ${it.hook || "한 줄 훅 미작성"}</div>
+        </button>
+        <div class="card-body">
+          <div class="sec-title">제출물 · 일정</div>
+          <p class="feedback">${it.deliverable} (발표: ${it.announce || "미기재"})</p>
+          <div class="sec-title">핵심 평가 항목</div>
+          <ul class="rubric">${rubricHtml}</ul>
+          <div class="sec-title">모의심사 · 메모 (${it.mock_score || "전"})</div>
+          <p class="feedback">${it.mock_feedback || it.memo || "-"}</p>
+          <a class="ext-link" href="${it.url}" target="_blank" rel="noopener">공식 공고 열기 ↗</a>
+          <div class="actions">
+            <a class="btn primary" href="prompt:합격 공략 현황판의 '${it.title}' 합격형 초안 써 줘.">합격형 초안 써 줘</a>
+            <a class="btn" href="prompt:합격 공략 현황판의 '${it.title}' 3라운드 모의심사 돌려줘.">3라운드 모의심사</a>
+            <a class="btn" href="prompt:합격 공략 현황판의 '${it.title}' 면접·발표 예상질문 뽑아줘.">면접·발표 예상질문</a>
+            <a class="btn" href="prompt:합격 공략 현황판 기준으로 지금 새 공고 탐색해 줘.">지금 새 공고 탐색</a>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  const p = data.profile || {};
+  document.getElementById("profileBox").innerHTML = `
+    <strong>내 세팅 기준</strong> · 1순위: ${(p.track_priority || [])[0] || "아이디어·정책·슬로건"}<br>
+    <strong>작업 분담</strong>: ${p.work_split || "-"}<br>
+    <strong>제약</strong>: ${p.constraints || "-"} · <strong>성과·자산</strong>: ${p.achievements || "미확인"} / ${p.assets || "미확인"}
+  `;
+}
+
+function setTrack(t) { state.track = t; render(); }
+function setStatus(s) { state.status = s; render(); }
+function toggle(id) { state.openId = (state.openId === id ? null : id); render(); }
+
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible") {
+    try {
+      data = await window.__dashFetch();
+      render();
+    } catch (_) {}
+  }
+});
+
+render();
+    window.__dashReady.then(function (payload) {
+      window.__DASH__ = payload || {};
+      data = payload || data;
+      render();
+    }).catch(function () {});
+</script>
+</body>
+</html>

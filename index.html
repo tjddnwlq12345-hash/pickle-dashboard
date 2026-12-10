@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>피클 · 메타 뮤즈 대시보드</title>
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥒</text></svg>" />
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark">🥒</span>
+      <div>
+        <div class="brand-title">피클 · 메타 뮤즈</div>
+        <div class="brand-sub" id="connState">연결 확인 중…</div>
+      </div>
+    </div>
+    <div class="target-picker" role="group" aria-label="지시 대상">
+      <span class="target-label">지시 대상</span>
+      <div class="segmented" id="targetPicker">
+        <button type="button" class="seg" data-target="pickle-ai" aria-pressed="false">피클AI</button>
+        <button type="button" class="seg is-active" data-target="meta-muse" aria-pressed="true">메타 뮤즈</button>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab is-active" data-view="chat">💬 에이전트 채팅</button>
+    <button type="button" class="tab" data-view="dash">📊 현황판</button>
+    <button type="button" class="tab" data-view="feed">🗂 기록</button>
+    <button type="button" class="tab" data-view="settings">⚙️ 설정</button>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- 채팅 -->
+  <section class="view is-active" id="view-chat">
+    <div class="chat-shell">
+      <div class="chat-topbar">
+        <div class="chat-peer">
+          <span class="peer-dot" id="peerDot"></span>
+          <div>
+            <div class="peer-name" id="peerName">메타 뮤즈</div>
+            <div class="peer-sub" id="peerSub">답변 대기 중인 메시지 0건</div>
+          </div>
+        </div>
+        <div class="chat-actions">
+          <button type="button" class="ghost-btn" id="btnClear" title="화면에서만 비웁니다 (서버 기록 유지)">정리</button>
+          <button type="button" class="ghost-btn" id="btnReload" title="서버 기록 다시 불러오기">새로고침</button>
+        </div>
+      </div>
+
+      <div class="chat-log" id="chatLog" aria-live="polite">
+        <div class="chat-empty" id="chatEmpty">
+          <div class="empty-emoji">💬</div>
+          <p>아직 주고받은 메시지가 없습니다.</p>
+          <p class="muted small">아래 입력창에 지시할 내용을 적으면 <strong>지시 대상</strong>에게 전달됩니다.</p>
+        </div>
+      </div>
+
+      <form class="chat-input" id="chatForm" autocomplete="off">
+        <div class="chat-input-row">
+          <textarea id="chatText" rows="1" maxlength="4000" placeholder="메시지를 입력하세요 (최대 4,000자)"></textarea>
+          <button type="submit" class="send-btn" id="btnSend" aria-label="보내기">전송</button>
+        </div>
+        <div class="chat-input-meta">
+          <span class="target-badge" id="targetBadge">→ 메타 뮤즈</span>
+          <span class="counter" id="charCount">0 / 4000</span>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 현황판 -->
+  <section class="view" id="view-dash">
+    <div class="dash-lock" id="dashLock" hidden>
+      <div class="lock-card">
+        <div class="empty-emoji">🔒</div>
+        <h2>현황판은 로그인 후 열립니다</h2>
+        <p class="muted">
+          대출·보험·쌀먹·공모전·대마도 날씨 데이터는 공개 저장소에 넣지 않고,
+          비공개 릴레이 서버에서 <strong>세션 토큰 인증</strong>을 거쳐서만 불러옵니다.
+        </p>
+        <button type="button" class="primary-btn" data-goto="settings">설정에서 연결하기</button>
+      </div>
+    </div>
+
+    <div id="dashBody" hidden>
+      <div class="dash-cards" id="dashCards"></div>
+      <div class="dash-frame-wrap" id="dashFrameWrap" hidden>
+        <div class="dash-frame-bar">
+          <div class="dash-frame-title" id="dashFrameTitle"></div>
+          <div class="dash-frame-actions">
+            <span class="dash-frame-meta" id="dashFrameMeta"></span>
+            <button type="button" class="ghost-btn" id="btnDashReload">다시 불러오기</button>
+            <button type="button" class="ghost-btn" id="btnDashClose">닫기</button>
+          </div>
+        </div>
+        <iframe id="dashFrame" title="현황판" loading="lazy"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- 기록 -->
+  <section class="view" id="view-feed">
+    <div class="feed-shell">
+      <div class="section-head">
+        <h2>읽기 전용 피드</h2>
+        <button type="button" class="ghost-btn" id="btnFeedReload">새로고침</button>
+      </div>
+      <p class="muted small">대기 중 + 답변 완료된 대화를 시간순으로 보여줍니다. 읽기 전용이며 여기서 변경할 수 없습니다.</p>
+      <div id="feedList" class="feed-list"></div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="view" id="view-settings">
+    <div class="settings-shell">
+      <div class="card">
+        <h2>릴레이 연결</h2>
+        <p class="muted small">
+          비공개 릴레이 서버(Render) 주소와 공용 키를 넣으면 세션 토큰을 발급받아 사용합니다.
+          키는 이 브라우저(localStorage)에만 저장되고 공개 저장소에는 들어가지 않습니다.
+        </p>
+        <label class="field">
+          <span>릴레이 URL</span>
+          <input type="url" id="inpRelay" placeholder="https://pickle-relay.onrender.com" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>공용 키 (RELAY_API_KEY)</span>
+          <input type="password" id="inpKey" placeholder="공용 키를 붙여넣으면 세션 토큰으로 교환합니다" autocomplete="off" />
+        </label>
+        <div class="row-actions">
+          <button type="button" class="primary-btn" id="btnLogin">세션 로그인</button>
+          <button type="button" class="ghost-btn" id="btnHealth">연결 테스트</button>
+          <button type="button" class="ghost-btn" id="btnLogout">로그아웃</button>
+        </div>
+        <div class="status-line" id="loginStatus"></div>
+      </div>
+
+      <div class="card">
+        <h2>Google 로그인 <span class="pill" id="googlePill">준비됨 · Client ID 필요</span></h2>
+        <p class="muted small">
+          Google OAuth Client ID를 <code>config.js</code>의 <code>googleClientId</code>에 넣으면
+          바로 동작합니다. 릴레이 쪽에는 <code>GOOGLE_CLIENT_ID</code>와
+          <code>RELAY_ALLOWED_EMAILS</code>를 같은 값으로 설정해야 합니다.
+        </p>
+        <div id="googleButtonSlot"></div>
+        <div class="status-line" id="googleStatus"></div>
+      </div>
+
+      <div class="card">
+        <h2>세션 정보</h2>
+        <dl class="kv" id="sessionInfo">
+          <div><dt>상태</dt><dd id="kvState">로그인 전</dd></div>
+          <div><dt>인증 방식</dt><dd id="kvVia">—</dd></div>
+          <div><dt>대상</dt><dd id="kvSubject">—</dd></div>
+          <div><dt>만료</dt><dd id="kvExpiry">—</dd></div>
+          <div><dt>릴레이 버전</dt><dd id="kvVersion">—</dd></div>
+        </dl>
+        <p class="muted small">
+          세션 토큰은 7일간 유효합니다. 만료되면 공용 키를 다시 넣어 로그인하세요.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>보안 메모</h2>
+        <ul class="notes">
+          <li>이 저장소는 <strong>공개</strong>입니다. 실명·연락처·계좌·증권번호·대출 잔액 같은 정보는 코드에 넣지 않습니다.</li>
+          <li>현황판 숫자는 모두 <code>/api/dashboards</code> (세션 인증)에서 내려옵니다.</li>
+          <li>공용 키와 세션 토큰은 브라우저 저장소에만 있고, 서버 로그·코드에는 남지 않습니다.</li>
+          <li>공용 키가 노출됐다고 판단되면 Render 환경변수에서 새 값으로 바꾸면 즉시 무효화됩니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-bar" id="bottomBar">
+  <button type="button" class="bbtn is-active" data-view="chat"><span>💬</span>채팅</button>
+  <button type="button" class="bbtn" data-view="dash"><span>📊</span>현황판</button>
+  <button type="button" class="bbtn" data-view="feed"><span>🗂</span>기록</button>
+  <button type="button" class="bbtn" data-view="settings"><span>⚙️</span>설정</button>
+</nav>
+
+<div class="toast" id="toast" hidden></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

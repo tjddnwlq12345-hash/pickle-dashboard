@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>대마도 날씨 · 출항 판정</title>
+<script>window.__DASH_ID__='tsushima';</script>
+<script src="dash-boot.js"></script>
+<style>
+  :root {
+    --bg: #f2f4f6; --surface: #fff; --surface-alt: #f7f8fa; --line: #e3e6ea;
+    --text: #191f28; --muted: #8b95a1; --accent: #3182f6;
+    --ok: #12b886; --warn: #f59f00; --danger: #e03131; --brand: #ffd43b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#101214; --surface:#17191c; --surface-alt:#1f2226; --line:#2a2e34; --text:#e9edf2; --muted:#98a2ae; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); font-size: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    padding: 12px 12px 28px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+  h1 { font-size: 17px; margin: 0; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .btn { border: 1px solid var(--line); background: var(--surface-alt); color: var(--text); font-weight: 700;
+    font-size: 12.5px; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+  .tab { border: 0; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px;
+    padding: 8px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .card h2 { font-size: 14px; margin: 0 0 8px; }
+  .banner { border-radius: 12px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 10px; line-height: 1.6; }
+  .banner.warn { background: rgba(245,159,0,.14); color: var(--warn); }
+  .banner.info { background: rgba(49,130,246,.12); color: var(--accent); }
+  .targets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .target { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .target-date { font-weight: 800; font-size: 13.5px; margin-bottom: 6px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .lv-ok { background: rgba(18,184,134,.16); color: var(--ok); }
+  .lv-warn { background: rgba(245,159,0,.16); color: var(--warn); }
+  .lv-danger { background: rgba(224,49,49,.16); color: var(--danger); }
+  .lv-pending { background: var(--surface-alt); color: var(--muted); }
+  .kv { display: grid; gap: 4px; margin-top: 8px; font-size: 12.5px; }
+  .kv div { display: flex; justify-content: space-between; gap: 10px; }
+  .kv span:first-child { color: var(--muted); }
+  table.days { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.days th, table.days td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+  table.days th { color: var(--muted); font-weight: 700; }
+  table.days td.date { text-align: left; font-weight: 700; white-space: nowrap; }
+  table.days tr.hl { background: rgba(49,130,246,.07); }
+  .tl { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .tl li { display: grid; grid-template-columns: 54px 1fr; gap: 8px; align-items: start; }
+  .tl .t { font-weight: 800; font-size: 12.5px; color: var(--accent); }
+  .tl .n { font-weight: 700; font-size: 13px; }
+  .tl .d { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .rowlist { display: grid; gap: 6px; font-size: 12.5px; }
+  .rowlist div { display: flex; justify-content: space-between; gap: 12px; }
+  .rowlist span:first-child { color: var(--muted); }
+  .rowlist span:last-child { text-align: right; }
+  .pack { display: grid; gap: 6px; }
+  .pitem { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+  .pbox { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line); display: grid;
+    place-items: center; font-size: 12px; flex-shrink: 0; }
+  .pitem.done .pbox { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .pitem.done .pname { text-decoration: line-through; color: var(--muted); }
+  .pname { font-weight: 700; font-size: 13px; }
+  .psub { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .links a { flex: 1 1 40%; text-align: center; text-decoration: none; font-weight: 700; font-size: 12.5px;
+    padding: 10px; border-radius: 10px; background: var(--brand); color: #191f28; }
+  @media (max-width: 520px) { .targets { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>⛴️ 대마도 (히타카츠) 출항 판정</h1>
+      <div class="sub" id="routeLine">대한해협 파고·바람 · 불러오는 중…</div>
+    </div>
+    <button class="btn" id="btnRefresh" type="button">새로고침</button>
+  </header>
+
+  <div id="errorBanner" class="banner warn" hidden></div>
+  <div id="deadlineBanner" class="banner info" hidden></div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sea" type="button">🌊 파고·날씨</button>
+    <button class="tab" data-tab="plan" type="button">🗓️ 일정</button>
+    <button class="tab" data-tab="cost" type="button">💴 비용·취소</button>
+    <button class="tab" data-tab="pack" type="button">🎒 준비물</button>
+  </nav>
+
+  <section class="panel active" id="tab-sea">
+    <div class="targets" id="targetCards"></div>
+    <div class="card">
+      <h2>16일 예보</h2>
+      <div style="overflow-x:auto;">
+        <table class="days" id="dayTable">
+          <thead><tr><th>날짜</th><th>날씨</th><th>기온</th><th>강수</th><th>바람</th><th>오전/오후 파고</th><th>기상청</th><th>판정</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="muted small" style="margin:8px 0 0">파고 1.5m↑ 멀미 주의 · 2.5m↑ 또는 바람 12m/s↑ 결항 주의 · 장기(15~16일)는 GFS 파고 사용</p>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-plan">
+    <div id="planCards"></div>
+    <div class="card">
+      <h2>🚗 자차 이동</h2>
+      <div class="rowlist" id="routeList"></div>
+    </div>
+    <div class="card">
+      <h2>⏰ 12/18(금) 노바호 동선</h2>
+      <ul class="tl" id="timelineMain"></ul>
+    </div>
+    <div class="card">
+      <h2>🔄 대체 일정 · 12/19(토) 씨플라워</h2>
+      <ul class="tl" id="timelineAlt"></ul>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-cost">
+    <div class="card">
+      <h2>💴 현지 결제 계획</h2>
+      <div class="rowlist" id="costList"></div>
+    </div>
+    <div class="card">
+      <h2>↩️ 취소·환불 요약</h2>
+      <div class="rowlist" id="refundList"></div>
+    </div>
+    <div class="card">
+      <h2>📞 연락처</h2>
+      <div class="rowlist" id="contactList"></div>
+    </div>
+    <div class="card">
+      <h2>📝 입국서류 메모</h2>
+      <div class="rowlist" id="docList"></div>
+      <p class="muted small" style="margin:8px 0 0">입국서류 작성 예시 이미지는 개인정보가 담겨 있어 공개 대시보드에는 넣지 않았습니다. 피클 앱의 대마도 준비 화면에서 확인하세요.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-pack">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="margin:0">🎒 챙길 것 (탭해서 체크)</h2>
+        <span class="muted small" id="packProgress">0 / 0</span>
+      </div>
+      <div class="pack" id="packList"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var data = { days: [], targets: [], trip: {}, pack: [] };
+  var WDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dayLabel(iso) {
+    if (!iso) return '';
+    var p = iso.split('-').map(Number);
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    return (p[1]) + '/' + p[2] + '(' + WDAYS[d.getUTCDay()] + ')';
+  }
+  function lvClass(level) { return 'lv-' + (level || 'pending'); }
+  function num(v, unit) { return (v === null || v === undefined || v === '') ? '—' : v + (unit || ''); }
+
+  function renderDays() {
+    var days = data.days || [];
+    var targets = data.targets || [];
+    var byDate = {};
+    days.forEach(function (d) { byDate[d.date] = d; });
+
+    $('targetCards').innerHTML = targets.map(function (iso) {
+      var d = byDate[iso];
+      if (!d) {
+        return '<div class="target"><div class="target-date">' + dayLabel(iso) + '</div>' +
+          '<span class="badge lv-pending">예보 대기</span></div>';
+      }
+      return '<div class="target"><div class="target-date">' + dayLabel(iso) + ' ' + esc(d.icon) + ' ' + esc(d.cond) + '</div>' +
+        '<span class="badge ' + lvClass(d.level) + '">' + esc(d.label) + '</span>' +
+        '<div class="kv">' +
+        '<div><span>파고 (오전/오후)</span><span>' + num(d.wave_am, 'm') + ' / ' + num(d.wave_pm, 'm') + '</span></div>' +
+        '<div><span>최대 파고</span><span>' + num(d.wave_max, 'm') + '</span></div>' +
+        '<div><span>기온</span><span>' + num(d.tmin, '°') + ' ~ ' + num(d.tmax, '°') + '</span></div>' +
+        '<div><span>바람</span><span>' + num(d.wind_ms, 'm/s') + '</span></div>' +
+        '<div><span>강수확률</span><span>' + num(d.pop, '%') + '</span></div>' +
+        '<div><span>기상청 남해동부</span><span>' + esc(d.kma_wave || '—') + '</span></div>' +
+        '</div></div>';
+    }).join('');
+
+    var rows = days.map(function (d) {
+      var hl = targets.indexOf(d.date) >= 0 ? ' class="hl"' : '';
+      return '<tr' + hl + '><td class="date">' + dayLabel(d.date) + (d.is_long ? ' <span class="muted">(장기)</span>' : '') + '</td>' +
+        '<td>' + esc(d.icon) + ' ' + esc(d.cond) + '</td>' +
+        '<td>' + num(d.tmin, '°') + ' / ' + num(d.tmax, '°') + '</td>' +
+        '<td>' + num(d.pop, '%') + '</td>' +
+        '<td>' + num(d.wind_ms, '') + '</td>' +
+        '<td>' + num(d.wave_am, '') + ' / ' + num(d.wave_pm, '') + '</td>' +
+        '<td>' + esc(d.kma_wave || '—') + '</td>' +
+        '<td><span class="badge ' + lvClass(d.level) + '">' + esc(d.label) + '</span></td></tr>';
+    }).join('');
+    $('dayTable').querySelector('tbody').innerHTML = rows || '<tr><td colspan="8" class="muted">예보를 불러오는 중입니다.</td></tr>';
+  }
+
+  function renderTrip() {
+    var trip = data.trip || {};
+    if (trip.deadline) {
+      var b = $('deadlineBanner');
+      b.hidden = false;
+      b.innerHTML = '⏰ ' + esc(trip.deadline);
+    }
+
+    $('planCards').innerHTML = (trip.plans || []).map(function (plan) {
+      return '<div class="card"><h2>' + esc(plan.tag) + '</h2>' +
+        '<div class="target-date">' + esc(plan.date) + '</div>' +
+        '<div class="rowlist">' + (plan.rows || []).map(function (row) {
+          return '<div><span>' + esc(row[0]) + '</span><span>' + esc(row[1]) + '</span></div>';
+        }).join('') + '</div></div>';
+    }).join('');
+
+    $('routeList').innerHTML = (trip.route || []).map(function (row) {
+      return '<div><span>' + esc(row[0]) + '</span><span>' + esc(row[1]) + '</span></div>';
+    }).join('');
+
+    function timeline(items) {
+      return (items || []).map(function (item) {
+        return '<li><div class="t">' + esc(item[0]) + '</div><div>' +
+          '<div class="n">' + esc(item[1]) + '</div>' +
+          '<div class="d">' + esc(item[2]) + '</div></div></li>';
+      }).join('');
+    }
+    $('timelineMain').innerHTML = timeline(trip.timeline);
+    $('timelineAlt').innerHTML = timeline(trip.alt_timeline);
+
+    $('costList').innerHTML = (trip.costs || []).map(function (row) {
+      return '<div><span>' + esc(row[0]) + '</span><span>' + esc(row[1]) + '</span></div>';
+    }).join('');
+    $('refundList').innerHTML = (trip.refunds || []).map(function (row) {
+      return '<div><span>' + esc(row[0]) + '</span><span>' + esc(row[1]) + '</span></div>';
+    }).join('');
+    $('contactList').innerHTML = (trip.contacts || []).map(function (row) {
+      return '<div><span>' + esc(row[0]) + '</span><span>' + esc(row[1]) + '</span></div>';
+    }).join('');
+    $('docList').innerHTML = (trip.docs || []).map(function (line) {
+      return '<div><span>' + esc(line) + '</span><span></span></div>';
+    }).join('');
+  }
+
+  function renderPack() {
+    var items = data.pack || [];
+    var box = $('packList');
+    var done = 0;
+    box.innerHTML = items.map(function (item) {
+      var id = item[0], name = item[1], sub = item[2] || '';
+      var checked = localStorage.getItem('tsushima_pack_' + id) === '1';
+      if (checked) done++;
+      return '<div class="pitem' + (checked ? ' done' : '') + '" data-id="' + esc(id) + '">' +
+        '<div class="pbox">' + (checked ? '✓' : '') + '</div>' +
+        '<div><div class="pname">' + esc(name) + '</div><div class="psub">' + esc(sub) + '</div></div></div>';
+    }).join('');
+    $('packProgress').textContent = done + ' / ' + items.length;
+  }
+
+  function renderAll() {
+    var route = data.route || '대한해협 파고·바람';
+    $('routeLine').textContent = route + ' · 갱신 ' + (data.updated_at || '—');
+    if (data.errors && data.errors.length) {
+      var b = $('errorBanner');
+      b.hidden = false;
+      b.textContent = '일부 예보를 받지 못했습니다: ' + data.errors.join(', ');
+    }
+    renderDays();
+    renderTrip();
+    renderPack();
+  }
+
+  function usePayload(payload) {
+    data = payload || data;
+    window.__DASH__ = data;
+    renderAll();
+  }
+
+  $('tabs').addEventListener('click', function (event) {
+    var btn = event.target.closest('.tab');
+    if (!btn) return;
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t === btn); });
+    document.querySelectorAll('.panel').forEach(function (p) {
+      p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab);
+    });
+  });
+
+  $('btnRefresh').addEventListener('click', function () {
+    if (!window.__dashFetch) return;
+    window.__dashFetch().then(usePayload).catch(function () {});
+  });
+
+  $('packList').addEventListener('click', function (event) {
+    var item = event.target.closest('.pitem');
+    if (!item) return;
+    var key = 'tsushima_pack_' + item.dataset.id;
+    localStorage.setItem(key, localStorage.getItem(key) === '1' ? '0' : '1');
+    renderPack();
+  });
+
+  window.__dashReady.then(usePayload).catch(function () { renderAll(); });
+})();
+</script>
+</body>
+</html>
