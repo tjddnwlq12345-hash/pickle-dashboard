@@ -61,18 +61,19 @@ apps/
   contest.html      공모전·경품
   contest-strategy.html  공모전 전략
   tsushima.html     대마도 날씨
-tools/
-  build_apps.py     미니앱 HTML → apps/*.html 변환기 (개인정보 블록 분리)
 ```
+
+`apps/*.html` 을 다시 만드는 변환기는 개인정보 문자열을 패턴으로 들고 있어
+**비공개 저장소**(`pickle-relay/scripts/build_public_apps.py`)에만 있습니다.
 
 `apps/*.html` 은 Pickle 앱의 미니앱(`mini-apps/*`)에서 데이터 상수를 걷어내고
 `dash-boot.js` 로 인증 API 데이터를 받도록 바꾼 것입니다. 원본을 고쳤다면
-`python3 tools/build_apps.py` 로 다시 만들고, 잘라낸 개인정보 블록
-(`tools/private_blocks.json`, git 제외)을 비공개 저장소의 데이터에 반영하세요.
+비공개 저장소의 `python3 scripts/build_public_apps.py --out <이 저장소>/apps` 로
+다시 만들고, 잘라낸 개인정보 블록(`private_blocks.json`)을 비공개 데이터에 반영하세요.
 
 ## 보안 원칙
 
-- 공개 저장소에는 PII·키·실데이터를 넣지 않습니다. (`.gitignore` 에 `tools/private_blocks.json`)
+- 공개 저장소에는 PII·키·실데이터를 넣지 않습니다.
 - 현황판 데이터는 세션 토큰 또는 공용 키가 있어야만 내려옵니다(401/403).
 - 공용 키가 노출됐다고 판단되면 Render 환경변수 `RELAY_API_KEY` 를 새 값으로 바꾸면 즉시 무효화됩니다.
   (세션 토큰도 키에서 서명되므로 함께 무효화됩니다.)
