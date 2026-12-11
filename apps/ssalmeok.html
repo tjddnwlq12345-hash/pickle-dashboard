@@ -452,6 +452,9 @@ function renderDaily(d) {
     s.rows.push(r);
   });
   var dates = Object.keys(byDate).sort().reverse();
+  var todayKey = d.today || '';
+  dates = dates.filter(function (x) { return x <= todayKey; })
+    .concat(dates.filter(function (x) { return x > todayKey; }).sort());
   var month = d.month || {};
   document.getElementById('monthTag').textContent = (month.label || '') + ' 확정 ' + won(month.confirmed);
   document.getElementById('monthBox').innerHTML =
@@ -468,9 +471,11 @@ function renderDaily(d) {
         '<div class="m">' + esc(r.panel) + (r.state === 'expected' && r.expected_on ? ' · ' + dayText(r.expected_on) + ' 입금 예정' : '') + '</div></div>' +
         '<div class="r"><div class="amt ' + (r.state === 'expected' ? 'e' : 'c') + '">' + (r.state === 'expected' ? '예정 ' : '+') + won(r.amount) + '</div></div></div>';
     }).join('');
+    var right = s.c ? '<div class="amt c">+' + won(s.c) + '</div>' : '';
+    if (s.e) right += '<div class="amt e" style="font-size:11px;">예정 ' + won(s.e) + '</div>';
+    if (!right) right = '<div class="amt z">—</div>';
     return '<details class="day"><summary><div><span class="dt">' + date.slice(5).replace('-', '/') + '</span> ' +
-      '<span class="dd">' + dow + '</span></div><div class="amt ' + (s.c ? 'c' : 'z') + '">+' + won(s.c) +
-      (s.e ? ' <span class="amt e" style="font-size:11px;">예정 ' + won(s.e) + '</span>' : '') + '</div></summary>' +
+      '<span class="dd">' + dow + '</span></div><div style="text-align:right">' + right + '</div></summary>' +
       '<div class="inner">' + inner + '</div></details>';
   }).join('') : '<div class="empty">아직 적립 기록이 없어요.</div>';
 
