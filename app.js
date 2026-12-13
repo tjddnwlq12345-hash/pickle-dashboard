@@ -332,12 +332,12 @@
 
       if (meeting && turnIndex >= 2) {
         /* 2턴 이후 중계문은 접어서 배지로만 보여 준다. */
-        var toLabel = item.source === 'pickle' ? '메타 뮤즈' : '피클';
+        var toLabel = item.source === 'pickle' ? '피클' : '메타 뮤즈';
         var stateText = pending ? '대기' : ((meeting.turns_left === 0) ? '종료' : '완료');
         var stateClass = pending ? '' : ((meeting.turns_left === 0) ? ' end' : ' done');
         html += '<div class="relay-row"><details class="relay-card">' +
           '<summary><span class="relay-badge">🤝 회의 ' + turnIndex + '/' + maxTurns + '</span>' +
-          '<span>· ' + esc(toLabel) + (pending ? '에게 전달 중' : ' 답변 완료') + '</span>' +
+          '<span>· ' + esc(toLabel) + (pending ? '에게 전달 중' : ' 답변') + '</span>' +
           '<span class="relay-state' + stateClass + '">' + stateText + '</span></summary>' +
           '<div class="relay-body">' + esc(item.message) + '</div>' +
           '</details></div>';

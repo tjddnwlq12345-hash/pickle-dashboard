@@ -152,7 +152,7 @@ main { max-width: 980px; margin: 0 auto; padding: 16px 12px 96px; }
   border-radius: var(--radius);
   padding: 14px 12px;
   min-height: 46vh;
-  max-height: 62vh;
+  max-height: 54vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -184,7 +184,8 @@ main { max-width: 980px; margin: 0 auto; padding: 16px 12px 96px; }
 
 .msg-row { display: flex; gap: 8px; align-items: flex-end; }
 .msg-row.mine { justify-content: flex-end; }
-.msg-row.theirs { justify-content: flex-start; }
+.msg-row.theirs { justify-content: flex-start; align-items: flex-start; }
+.msg-row.theirs .avatar { margin-top: 17px; }
 .msg-col { display: flex; flex-direction: column; min-width: 0; max-width: 80%; }
 .msg-row.mine .msg-col { align-items: flex-end; }
 
