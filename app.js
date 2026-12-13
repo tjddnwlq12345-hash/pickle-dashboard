@@ -266,10 +266,10 @@
     });
     var area = $('chatText');
     if (state.compose.mode === 'meeting') {
-      area.placeholder = '회의 주제를 입력하세요 · ' + state.compose.turns + '턴 동안 메타 뮤즈 ↔ 피클';
-      $('composerHint').textContent = '🤝 자동 회의 ' + state.compose.turns + '턴 · 메타 뮤즈가 먼저, 피클이 이어서 답합니다.';
+      area.placeholder = '회의 주제 입력 · ' + state.compose.turns + '턴';
+      $('composerHint').textContent = '🤝 자동 회의 ' + state.compose.turns + '턴 · 메타 뮤즈 → 피클 순서';
     } else {
-      area.placeholder = '메시지를 입력하세요 (최대 4,000자)';
+      area.placeholder = '메시지 입력 (최대 4,000자)';
       $('composerHint').textContent = '한 번 묻고 한 번 답합니다.';
     }
   }
