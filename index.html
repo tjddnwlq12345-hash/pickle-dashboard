@@ -42,7 +42,7 @@
         <div class="chat-peer">
           <span class="peer-dot" id="peerDot"></span>
           <div>
-            <div class="peer-name" id="peerName">메타 뮤즈</div>
+            <div class="peer-name" id="peerName">AI 비서실</div>
             <div class="peer-sub" id="peerSub">답변 대기 중인 메시지 0건</div>
           </div>
         </div>
@@ -50,6 +50,12 @@
           <button type="button" class="ghost-btn" id="btnClear" title="화면에서만 비웁니다 (서버 기록 유지)">정리</button>
           <button type="button" class="ghost-btn" id="btnReload" title="서버 기록 다시 불러오기">새로고침</button>
         </div>
+      </div>
+
+      <div class="chat-legend" aria-hidden="true">
+        <span class="legend-chip muse">🎧 메타 뮤즈</span>
+        <span class="legend-chip pickle">🥒 피클</span>
+        <span class="legend-chip user">🙋 나</span>
       </div>
 
       <div class="chat-log" id="chatLog" aria-live="polite">
@@ -61,6 +67,17 @@
       </div>
 
       <form class="chat-input" id="chatForm" autocomplete="off">
+        <div class="composer-mode">
+          <div class="segmented mode-seg" id="modePicker" role="group" aria-label="보내기 방식">
+            <button type="button" class="seg is-active" data-mode="single" aria-pressed="true">💬 1회 질문</button>
+            <button type="button" class="seg" data-mode="meeting" aria-pressed="false">🤖 자동 회의</button>
+          </div>
+          <div class="turns-pills" id="turnsPills" role="group" aria-label="회의 턴 수" hidden>
+            <button type="button" class="pill-btn is-active" data-turns="4" aria-pressed="true">4턴</button>
+            <button type="button" class="pill-btn" data-turns="6" aria-pressed="false">6턴</button>
+            <button type="button" class="pill-btn" data-turns="8" aria-pressed="false">8턴</button>
+          </div>
+        </div>
         <div class="chat-input-row">
           <textarea id="chatText" rows="1" maxlength="4000" placeholder="메시지를 입력하세요 (최대 4,000자)"></textarea>
           <button type="submit" class="send-btn" id="btnSend" aria-label="보내기">전송</button>
@@ -69,6 +86,7 @@
           <span class="target-badge" id="targetBadge">→ 메타 뮤즈</span>
           <span class="counter" id="charCount">0 / 4000</span>
         </div>
+        <p class="composer-hint muted small" id="composerHint">한 번 묻고 한 번 답합니다.</p>
       </form>
     </div>
   </section>

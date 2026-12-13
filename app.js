@@ -9,10 +9,17 @@
   var PUBLIC_CONFIG = window.PICKLE_CONFIG || {};
   var CONFIG_KEY = 'pickle.dashboard.config.v1';
   var CHAT_KEY = 'pickle.dashboard.chat.v1';
+  var COMPOSE_KEY = 'pickle.dashboard.compose.v1';
   var FEED_INTERVAL = 28000;   // 28초마다 피드 갱신
   var REPLY_INTERVAL = 25000;  // 25초마다 답변 폴링 + ack
 
   var TARGET_LABEL = { 'pickle-ai': '피클AI', 'meta-muse': '메타 뮤즈' };
+  var SPEAKERS = {
+    user: { name: '나', emoji: '🙋' },
+    pickle: { name: '피클', emoji: '🥒' },
+    muse: { name: '메타 뮤즈', emoji: '🎧' }
+  };
+  var MEETING_TURNS = [4, 6, 8];
 
   var DEFAULTS = {
     relayUrl: (PUBLIC_CONFIG.relayUrl || '').replace(/\/+$/, ''),
@@ -25,6 +32,7 @@
 
   var state = {
     cfg: loadConfig(),
+    compose: loadCompose(),
     feed: [],
     cleared: new Set(loadCleared()),
     dashboards: [],
@@ -59,6 +67,25 @@
 
   function loadCleared() {
     try { return JSON.parse(sessionStorage.getItem(CHAT_KEY + '.cleared') || '[]'); } catch (err) { return []; }
+  }
+
+  /* 보내기 방식(1회 질문 / 자동 회의)과 턴 수는 sessionStorage에만 저장한다. */
+  function loadCompose() {
+    var base = { mode: 'single', turns: 4 };
+    try {
+      var raw = sessionStorage.getItem(COMPOSE_KEY);
+      if (raw) {
+        var saved = JSON.parse(raw) || {};
+        if (saved.mode === 'meeting' || saved.mode === 'single') base.mode = saved.mode;
+        var turns = Number(saved.turns);
+        if (MEETING_TURNS.indexOf(turns) >= 0) base.turns = turns;
+      }
+    } catch (err) { /* ignore */ }
+    return base;
+  }
+
+  function saveCompose() {
+    try { sessionStorage.setItem(COMPOSE_KEY, JSON.stringify(state.compose)); } catch (err) { /* ignore */ }
   }
 
   function saveCleared() {
@@ -219,7 +246,55 @@
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     $('targetBadge').textContent = '→ ' + (TARGET_LABEL[state.cfg.target] || state.cfg.target);
-    $('peerName').textContent = TARGET_LABEL[state.cfg.target] || '에이전트';
+    $('peerName').textContent = 'AI 비서실';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 보내기 방식                                                         */
+  /* ------------------------------------------------------------------ */
+  function applyCompose() {
+    document.querySelectorAll('#modePicker .seg').forEach(function (btn) {
+      var active = btn.dataset.mode === state.compose.mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    $('turnsPills').hidden = state.compose.mode !== 'meeting';
+    document.querySelectorAll('#turnsPills .pill-btn').forEach(function (btn) {
+      var active = Number(btn.dataset.turns) === state.compose.turns;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    var area = $('chatText');
+    if (state.compose.mode === 'meeting') {
+      area.placeholder = '회의 주제를 입력하세요 · ' + state.compose.turns + '턴 동안 메타 뮤즈 ↔ 피클';
+      $('composerHint').textContent = '🤝 자동 회의 ' + state.compose.turns + '턴 · 메타 뮤즈가 먼저, 피클이 이어서 답합니다.';
+    } else {
+      area.placeholder = '메시지를 입력하세요 (최대 4,000자)';
+      $('composerHint').textContent = '한 번 묻고 한 번 답합니다.';
+    }
+  }
+
+  function meetingOf(item) {
+    if (item.meeting) return item.meeting;
+    if (!item.meeting_id) return null;
+    return {
+      meeting_id: item.meeting_id,
+      topic: item.topic,
+      turn_index: item.turn_index,
+      max_turns: item.max_turns,
+      turns_left: item.turns_left
+    };
+  }
+
+  function replySpeaker(item) {
+    if (item.source === 'pickle') return 'pickle';
+    if (item.source === 'agent-room') return 'muse';
+    return item.target === 'pickle-ai' ? 'pickle' : 'muse';
+  }
+
+  function topicOf(text) {
+    var first = String(text || '').split('\n')[0].trim();
+    return first.length > 120 ? first.slice(0, 119) + '…' : first;
   }
 
   /* ------------------------------------------------------------------ */
@@ -249,18 +324,46 @@
         html += '<div class="date-sep">' + esc(dateLabel(key)) + '</div>';
         lastDate = key;
       }
-      var target = TARGET_LABEL[item.target] || item.target || '';
-      html += '<div class="msg-row mine">' +
-        '<div class="msg-meta"><span class="unread">' + (item.status === 'pending' ? '1' : '') + '</span>' +
-        '<span>' + esc(timeLabel(createdIso)) + '</span></div>' +
-        '<div class="bubble"><span class="msg-tag">' + esc(target || '지시') + '</span><br>' + esc(item.message) + '</div>' +
-        '</div>';
+
+      var meeting = meetingOf(item);
+      var turnIndex = meeting ? Number(meeting.turn_index) : 0;
+      var maxTurns = meeting ? Number(meeting.max_turns) : 0;
+      var pending = item.status === 'pending';
+
+      if (meeting && turnIndex >= 2) {
+        /* 2턴 이후 중계문은 접어서 배지로만 보여 준다. */
+        var toLabel = item.source === 'pickle' ? '메타 뮤즈' : '피클';
+        var stateText = pending ? '대기' : ((meeting.turns_left === 0) ? '종료' : '완료');
+        var stateClass = pending ? '' : ((meeting.turns_left === 0) ? ' end' : ' done');
+        html += '<div class="relay-row"><details class="relay-card">' +
+          '<summary><span class="relay-badge">🤝 회의 ' + turnIndex + '/' + maxTurns + '</span>' +
+          '<span>· ' + esc(toLabel) + (pending ? '에게 전달 중' : ' 답변 완료') + '</span>' +
+          '<span class="relay-state' + stateClass + '">' + stateText + '</span></summary>' +
+          '<div class="relay-body">' + esc(item.message) + '</div>' +
+          '</details></div>';
+      } else {
+        var target = TARGET_LABEL[item.target] || item.target || '';
+        var tag = meeting
+          ? '<span class="meeting-tag">🤝 회의 1/' + maxTurns + '</span>'
+          : (target ? '<span class="msg-tag">' + esc(target) + '</span><br>' : '');
+        html += '<div class="msg-row mine">' +
+          '<div class="msg-meta">' + (pending ? '<span class="unread">1</span>' : '') +
+          '<span>' + esc(timeLabel(createdIso)) + '</span></div>' +
+          '<div class="msg-col">' + tag +
+          '<div class="bubble">' + esc(item.message) + '</div>' +
+          '</div></div>';
+      }
+
       if (item.reply) {
+        var speaker = replySpeaker(item);
         var repliedIso = item.replied_at_iso || (item.replied_at ? new Date(item.replied_at * 1000).toISOString() : createdIso);
-        html += '<div class="msg-row theirs">' +
+        html += '<div class="msg-row theirs ' + speaker + '">' +
+          '<div class="avatar ' + speaker + '">' + SPEAKERS[speaker].emoji + '</div>' +
+          '<div class="msg-col">' +
+          '<div class="speaker-name ' + speaker + '">' + esc(SPEAKERS[speaker].name) + '</div>' +
           '<div class="bubble">' + esc(item.reply) + '</div>' +
           '<div class="msg-meta"><span>' + esc(timeLabel(repliedIso)) + '</span></div>' +
-          '</div>';
+          '</div></div>';
       }
     });
     log.innerHTML = html;
@@ -268,12 +371,25 @@
     updatePeerSub();
   }
 
+  function runningMeeting() {
+    var running = state.feed.filter(function (item) {
+      return item.status === 'pending' && meetingOf(item) && !state.cleared.has(item.id);
+    });
+    if (!running.length) return null;
+    return meetingOf(running[running.length - 1]);
+  }
+
   function updatePeerSub() {
     var pending = state.feed.filter(function (item) { return item.status === 'pending' && !state.cleared.has(item.id); }).length;
     var answered = state.feed.filter(function (item) { return item.reply; }).length;
-    $('peerSub').textContent = pending
-      ? '답변 대기 중인 메시지 ' + pending + '건'
-      : (answered ? '주고받은 대화 ' + answered + '건 · 모두 답변됨' : '새 메시지를 보내보세요');
+    var meeting = runningMeeting();
+    if (meeting) {
+      $('peerSub').textContent = '🤝 자동 회의 ' + meeting.turn_index + '/' + meeting.max_turns + ' 진행 중 · 대기 ' + pending + '건';
+    } else {
+      $('peerSub').textContent = pending
+        ? '답변 대기 중인 메시지 ' + pending + '건'
+        : (answered ? '주고받은 대화 ' + answered + '건 · 모두 답변됨' : '새 메시지를 보내보세요');
+    }
     $('peerDot').className = 'peer-dot' + (pending ? '' : ' online');
   }
 
@@ -324,26 +440,44 @@
   }
 
   function sendMessage(text) {
+    var meetingMode = state.compose.mode === 'meeting';
     var body = {
       message: text,
-      source: 'web:dashboard',
+      source: 'web',
       target: state.cfg.target
     };
+    if (meetingMode) {
+      body.meeting_turns = state.compose.turns;
+      body.topic = topicOf(text);
+    }
     setSending(true);
     api('/api/muse-chat/send', { method: 'POST', body: body }).then(function (res) {
       var local = {
         id: (res && res.id) || ('local-' + Date.now()),
         message: text,
-        target: state.cfg.target,
+        source: (res && res.source) || (meetingMode ? 'agent-room' : 'web'),
+        target: (res && res.target) || (meetingMode ? 'meta-muse' : state.cfg.target),
         status: 'pending',
         created_at: Date.now() / 1000,
         created_at_iso: new Date().toISOString(),
         reply: null
       };
+      if (res && res.meeting) {
+        local.meeting = res.meeting;
+        local.meeting_id = res.meeting.meeting_id;
+        local.topic = res.meeting.topic;
+        local.turn_index = res.meeting.turn_index;
+        local.max_turns = res.meeting.max_turns;
+        local.turns_left = res.meeting.turns_left;
+      }
       mergeFeed([local]);
       renderChat();
       $('chatText').value = '';
+      $('chatText').style.height = 'auto';
       updateCounter();
+      if (meetingMode && local.meeting) {
+        toast('🤝 자동 회의 ' + local.max_turns + '턴을 시작했습니다.', 3200);
+      }
       return refreshFeed(true);
     }).catch(function (err) {
       if (err.message !== 'unauthorized') toast('전송 실패: ' + err.message, 4200);
@@ -448,8 +582,12 @@
       $('feedList').innerHTML = items.map(function (item) {
         var iso = item.created_at_iso || '';
         var target = TARGET_LABEL[item.target] || item.target || '';
+        var meeting = meetingOf(item);
+        var label = meeting
+          ? '🤝 회의 ' + meeting.turn_index + '/' + meeting.max_turns + (item.source === 'pickle' ? ' · 피클' : ' · 메타 뮤즈')
+          : target;
         return '<div class="feed-item">' +
-          '<div class="feed-item-head"><span>' + esc(target) + ' · ' + esc(dateLabel(dateKey(iso))) + ' ' + esc(timeLabel(iso)) + '</span>' +
+          '<div class="feed-item-head"><span>' + esc(label) + ' · ' + esc(dateLabel(dateKey(iso))) + ' ' + esc(timeLabel(iso)) + '</span>' +
           '<span class="status-pill ' + (item.status === 'pending' ? 'status-pending' : 'status-done') + '">' +
           (item.status === 'pending' ? '대기' : '완료') + '</span></div>' +
           '<div class="feed-item-msg">' + esc(item.message) + '</div>' +
@@ -604,6 +742,25 @@
       });
     });
 
+    document.querySelectorAll('#modePicker .seg').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.compose.mode = btn.dataset.mode === 'meeting' ? 'meeting' : 'single';
+        saveCompose();
+        applyCompose();
+        $('chatText').focus();
+      });
+    });
+
+    document.querySelectorAll('#turnsPills .pill-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var turns = Number(btn.dataset.turns);
+        if (MEETING_TURNS.indexOf(turns) < 0) return;
+        state.compose.turns = turns;
+        saveCompose();
+        applyCompose();
+      });
+    });
+
     $('chatForm').addEventListener('submit', function (event) {
       event.preventDefault();
       var text = $('chatText').value.trim();
@@ -666,6 +823,7 @@
   function start() {
     bind();
     applyTarget();
+    applyCompose();
     restoreFeed();
     renderChat();
     renderSessionInfo();
