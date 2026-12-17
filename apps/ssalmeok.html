@@ -616,7 +616,7 @@ function renderRoutine(d) {
   }).join('');
 
   var cards = d.cards || {};
-  document.getElementById('entryTag').textContent = '응모 ' + num(cards.entries) + '건 · 대기 ' + num(cards.pending_entries);
+  document.getElementById('entryTag').textContent = '응모 ' + num(cards.entries) + '건 · 대기 ' + num(cards.pending_entries) + (cards.won_entries ? ' · 당첨 ' + num(cards.won_entries) : '');
   var soon = d.entries_soon || [];
   document.getElementById('entrySoon').innerHTML = soon.length ? soon.map(function (e) {
     return '<div class="row"><div class="l"><div class="t">' + esc(e.title) + '</div>' +
